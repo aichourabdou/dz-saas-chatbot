@@ -1,33 +1,24 @@
 # DZ SaaS Chatbot
 
-A fast and interactive AI customer service chatbot for an Algerian online store. It answers in Algerian Darja using the Groq API.
+A small and friendly AI chatbot written for fun. It replies in Algerian Darja using the Groq API, keeps the conversation history, and lets you pick a model from a dropdown.
 
-This is a fun rewrite of the original project into a small and clean application. It is not a production system.
+This is a lightweight rewrite of the original project. It is not a production system.
 
 ## Features
 
-- Fast replies from Groq models.
-- Grounded answers: the bot answers only from the store data in `config/config.yaml`.
-- A polite fallback when the answer is not in the guide.
-- A simple web chat interface in plain HTML, CSS and JavaScript.
-- A small Go backend, with the chat logic kept in a separate Python module.
+- Multi-turn chat: the browser sends the conversation history with every message.
+- Model dropdown populated from `config/config.yaml`, with the default model preselected.
+- Dark ChatGPT-style interface, in Arabic with RTL layout.
+- Small Go backend that runs the Python brain as a child process using JSON over stdin and stdout.
+- The API key is read from the environment, never from code or YAML.
 
-## Tech stack
+## Requirements
 
-- Backend: Go
-- Chat logic: Python with the Groq SDK
-- Frontend: vanilla HTML, CSS and JavaScript
-- Data: YAML
-
-## Project structure
-
-```text
-cmd/server/main.go    starts the HTTP server
-internal/             Go handler, Python client and config
-web/                  index.html, styles.css and app.js
-src/                  chat.py, llm.py and knowledge.py
-config/config.yaml    products, prices and policies
-```
+- Go 1.22 or newer. The backend uses only the Go standard library, so there are no Go modules to install.
+- Python 3.11 or newer.
+- Python libraries, listed in `requirements.txt`:
+  - `groq` for the Groq API client.
+  - `pyyaml` for reading `config/config.yaml`.
 
 ## Setup
 
@@ -41,39 +32,65 @@ config/config.yaml    products, prices and policies
 2. Install the Python dependencies:
 
    ```bash
-   pip install -r requirements.txt
+   make deps
    ```
 
-3. Copy the environment template and set your Groq API key:
+3. Create your environment file and add your Groq key:
 
    ```bash
    cp .env.example .env
    ```
 
+   Then set the real key in `.env`:
+
    ```text
    GROQ_API_KEY=your_key_here
    ```
 
+   The `.env` file is ignored by git.
+
 4. Start the server:
 
    ```bash
-   go run ./cmd/server
+   make run
    ```
 
 5. Open `http://localhost:8080` in your browser.
 
-## Configuration
+## Makefile
 
-Products, prices, sizes, delivery and return policies live in `config/config.yaml`. The API key is read from the environment. It is never stored in YAML or committed to git.
+The Makefile keeps the common commands short:
+
+| Command | What it does |
+| --- | --- |
+| `make deps` | Installs the Python libraries from `requirements.txt`. |
+| `make run` | Starts the Go server with `go run ./cmd/server`. |
+| `make build` | Builds the server into `bin/server`. |
+| `make fmt` | Formats the Go files with `gofmt`. |
+| `make vet` | Runs `go vet ./...`. |
+| `make clean` | Removes the `bin/` directory. |
+
+## Project structure
+
+```text
+cmd/server/main.go    starts the HTTP server
+internal/             Go handler, Python client and config reader
+web/                  index.html, about.html, styles.css and app.js
+src/                  chat.py, llm.py and knowledge.py
+config/config.yaml    model settings and store data
+Makefile              common commands
+```
 
 ## How it works
 
-The browser sends a message to the Go server. The server starts `python3 src/chat.py`, passes the message and the conversation history as JSON on stdin, and reads the reply as JSON on stdout. `chat.py` uses `knowledge.py` to select relevant store data and `llm.py` to call Groq. Answers stay in Darja and follow the strict rule of answering only from the store guide.
+The browser sends a POST request with the message, the conversation history and the chosen model. `internal/chat.go` passes these to `internal/client.go`, which runs `python3 src/chat.py` and sends the data as JSON on stdin. `src/chat.py` builds a Darja system prompt, calls `src/llm.py`, and writes `{"reply": "..."}` to stdout. `app.js` adds the user and assistant bubbles to the page.
 
-## Status
+The Go server also serves the static files in `web/`, and renders the model dropdown from `config/config.yaml` on page load.
 
-The files are currently a scaffold. The implementation is in progress.
+## Configuration
+
+`config/config.yaml` holds `default_model` and `available_models`. It also still contains the original store products and policies. The store guide is currently unused because the app is a normal chatbot for now. `src/knowledge.py` can read it when we want to bring that feature back.
 
 ## Credit
 
-Based on the original DZ SaaS Chatbot by aichourabdou.
+Created by Abdelbari and Drpisto 2, based on the original DZ SaaS Chatbot by aichourabdou.
