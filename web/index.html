@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DZ SaaS Chatbot</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <h1>أناقة ديزاد</h1>
+  {{if .}}<p class="reply">{{.}}</p>{{end}}
+  <form method="post" action="/">
+    <input name="message" placeholder="اكتب سؤالك بالدارجة">
+    <input name="model" type="hidden" value="gpt-3.5-turbo">
+    <button type="submit">إرسال</button>
+  </form>
+  <a href="/about">حول</a>
+  <script src="/app.js"></script>
+</body>
+</html>
