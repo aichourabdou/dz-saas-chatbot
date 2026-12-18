@@ -1,31 +1,44 @@
 package internal
 
-import "net/http"
+import (
+	"encoding/json"
+	"net/http"
+)
+
+const defaultModel = "openai/gpt-oss-20b"
 
 func (a *App) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		a.respond(w, "index.html", nil)
+		defaultModel, models := modelSettings()
+		a.respond(w, "index.html", pageData{Models: models, DefaultModel: defaultModel})
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	message := r.FormValue("message")
-	if message == "" {
+	var req chatRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+	if req.Message == "" {
 		http.Error(w, "message is required", http.StatusBadRequest)
 		return
 	}
-
-	model := r.FormValue("model")
-	if model == "" {
-		model = "gpt-3.5-turbo"
+	if req.Model == "" {
+		req.Model = defaultModel
 	}
 
-	response, err := a.chat(message, model)
+	response, err := a.chat(req.Message, req.History, req.Model)
 	if err != nil {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	a.respond(w, "index.html", response)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(chatResponse{Reply: response})
 }
 
 func (a *App) handleAbout(w http.ResponseWriter, r *http.Request) {

@@ -7,14 +7,28 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <h1>أناقة ديزاد</h1>
-  {{if .}}<p class="reply">{{.}}</p>{{end}}
-  <form method="post" action="/">
-    <input name="message" placeholder="اكتب سؤالك بالدارجة">
-    <input name="model" type="hidden" value="gpt-3.5-turbo">
-    <button type="submit">إرسال</button>
-  </form>
-  <a href="/about">حول</a>
+  <header>
+    <h1>المساعد الذكي</h1>
+    <div class="header-actions">
+      <select id="model" aria-label="النموذج">
+        {{range .Models}}<option value="{{.}}" {{if eq . $.DefaultModel}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <a href="/about">حول</a>
+    </div>
+  </header>
+
+  <main>
+    <div id="messages">
+      <div class="bubble assistant">سلام! كيف نعاونك اليوم؟</div>
+    </div>
+    <p id="typing" hidden>··· يكتب</p>
+
+    <form id="form">
+      <input id="input" type="text" placeholder="اسأل أي شيء..." autocomplete="off">
+      <button type="submit">إرسال</button>
+    </form>
+  </main>
+
   <script src="/app.js"></script>
 </body>
 </html>

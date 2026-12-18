@@ -7,9 +7,15 @@ import (
 	"os/exec"
 )
 
+type chatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
 type chatRequest struct {
-	Message string `json:"message"`
-	Model   string `json:"model"`
+	Message string        `json:"message"`
+	History []chatMessage `json:"history"`
+	Model   string        `json:"model"`
 }
 
 type chatResponse struct {
@@ -17,8 +23,8 @@ type chatResponse struct {
 	Error string `json:"error"`
 }
 
-func (a *App) chat(message, model string) (string, error) {
-	payload, err := json.Marshal(chatRequest{Message: message, Model: model})
+func (a *App) chat(message string, history []chatMessage, model string) (string, error) {
+	payload, err := json.Marshal(chatRequest{Message: message, History: history, Model: model})
 	if err != nil {
 		return "", err
 	}
