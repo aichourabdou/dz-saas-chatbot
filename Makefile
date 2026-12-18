@@ -1,7 +1,16 @@
-.PHONY: run build fmt vet deps clean
+VENV := .venv
+PIP := $(VENV)/bin/pip
+
+.PHONY: venv deps run build fmt vet clean
+
+venv:
+	python3 -m venv $(VENV)
+
+deps: venv
+	$(PIP) install -r requirements.txt
 
 run:
-	go run ./cmd/server
+	PATH="$(CURDIR)/$(VENV)/bin:$$PATH" go run ./cmd/server
 
 build:
 	go build -o bin/server ./cmd/server
@@ -11,9 +20,6 @@ fmt:
 
 vet:
 	go vet ./...
-
-deps:
-	pip install -r requirements.txt
 
 clean:
 	rm -rf bin
